@@ -41,7 +41,7 @@ a{color:#c5beff}.hint{font-size:12px;margin-top:12px}
 <canvas id="preview" width="720" height="1280"></canvas>
 <div class="progress"><i id="bar"></i></div>
 <div id="status" role="status" aria-live="polite">Adicione fotos para visualizar o movimento.</div>
-<p class="hint">Formato vertical 9:16 · 720 × 1280 · exatamente 2 s por foto. A foto preenche todo o quadro 9:16, sem desfoque; depois começa o zoom dinâmico aleatório, sem transições.</p>
+<p class="hint">Formato vertical 9:16 · 720 × 1280 · exatamente 2 s por foto. A foto preenche todo o quadro 9:16, sem desfoque; animação entre dois keyframes com entrada com rebote, sem movimentos laterais ou transições.</p>
 </section>
 </main>
 <script>
@@ -55,41 +55,33 @@ function drawCover(img,scale=1,panX=0,panY=0,alpha=1){
  ctx.globalAlpha=alpha;ctx.drawImage(img,(W-sw)/2+panX,(H-sh)/2+panY,sw,sh);ctx.globalAlpha=1;
 }
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
-function smooth(t){return t*t*(3-2*t)}
-function makePlan(img,previousMode=null){
+// Curva "entrada com rebote" (ease-in-bounce), aplicada entre dois keyframes.
+function easeInBounce(t){
+ const bounceOut=x=>{
+  const n=7.5625,d=2.75;
+  if(x<1/d)return n*x*x;
+  if(x<2/d){x-=1.5/d;return n*x*x+.75}
+  if(x<2.5/d){x-=2.25/d;return n*x*x+.9375}
+  x-=2.625/d;return n*x*x+.984375;
+ };
+ return 1-bounceOut(1-t);
+}
+function makePlan(img){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
- const base=Math.max(W/iw,H/ih);
- const startZoom=1,endZoom=1.16+Math.random()*.16;
- // Sorteia entre direções diferentes da foto anterior para evitar repetições consecutivas.
- const availableModes=Array.from({length:8},(_,i)=>i).filter(mode=>mode!==previousMode);
- const mode=availableModes[Math.floor(Math.random()*availableModes.length)];
- const x=.35+Math.random()*.35,y=.35+Math.random()*.35;
- let sx=0,sy=0,ex=0,ey=0;
- if(mode===0){sx=x;ex=-x;sy=ey=(Math.random()-.5)*.12}
- else if(mode===1){sx=-x;ex=x;sy=ey=(Math.random()-.5)*.12}
- else if(mode===2){sy=y;ey=-y;sx=ex=(Math.random()-.5)*.12}
- else if(mode===3){sy=-y;ey=y;sx=ex=(Math.random()-.5)*.12}
- else if(mode===4){sx=x;sy=y;ex=-x;ey=-y}
- else if(mode===5){sx=-x;sy=y;ex=x;ey=-y}
- else if(mode===6){sx=x;sy=-y;ex=-x;ey=y}
- else {sx=-x;sy=-y;ex=x;ey=y}
- return {base,startZoom,endZoom,sx,sy,ex,ey,mode,curveX:(Math.random()-.5)*.06,curveY:(Math.random()-.5)*.04,lifePhase:Math.random()*Math.PI*2};
+ return {
+  base:Math.max(W/iw,H/ih),
+  keyframes:[{time:0,zoom:1},{time:1,zoom:1.16+Math.random()*.16}]
+ };
 }
 function drawFrame(img,progress,plan){
- const t=smooth(progress);
- // Micro movimento orgânico: respiração de escala e flutuação muito suave.
- const life=Math.sin(progress*Math.PI*2+plan.lifePhase);
- const zoom=(plan.startZoom+(plan.endZoom-plan.startZoom)*t)*(1+life*.0035);
+ const start=plan.keyframes[0],end=plan.keyframes[1];
+ const eased=easeInBounce(clamp(progress,0,1));
+ const zoom=start.zoom+(end.zoom-start.zoom)*eased;
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const sw=iw*plan.base*zoom,sh=ih*plan.base*zoom;
- const limitX=Math.max(0,(sw-W)/2),limitY=Math.max(0,(sh-H)/2);
- // O deslocamento acompanha continuamente a área disponível conforme o zoom aumenta.
- const nx=plan.sx+(plan.ex-plan.sx)*t+Math.sin(progress*Math.PI)*plan.curveX+life*.012;
- const ny=plan.sy+(plan.ey-plan.sy)*t+Math.sin(progress*Math.PI)*plan.curveY+Math.cos(progress*Math.PI*2+plan.lifePhase)*.009;
- const panX=nx*limitX,panY=ny*limitY;
  ctx.clearRect(0,0,W,H);
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
- ctx.drawImage(img,(W-sw)/2+panX,(H-sh)/2+panY,sw,sh);
+ ctx.drawImage(img,(W-sw)/2,(H-sh)/2,sw,sh);
 }
 function stopPreview(){if(previewRAF)cancelAnimationFrame(previewRAF);previewRAF=0}
 function startPreview(){
@@ -108,7 +100,7 @@ function updateList(){
 picker.addEventListener('change',async()=>{
  const selected=[...picker.files].filter(f=>f.type.startsWith('image/'));
  for(const file of selected){const url=URL.createObjectURL(file);const img=new Image();img.src=url;try{await img.decode();photos.push({file,url,img})}catch{URL.revokeObjectURL(url)}}
- picker.value='';updateList();say(photos.length?'Prévia com movimento aleatório inteligente. Toque em Gerar vídeo.':'Não foi possível carregar essas imagens.')
+ picker.value='';updateList();say(photos.length?'Prévia com keyframes e entrada com rebote. Toque em Gerar vídeo.':'Não foi possível carregar essas imagens.')
 });
 clear.addEventListener('click',()=>{if(busy)return;photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];stopPreview();updateList();ctx.clearRect(0,0,canvas.width,canvas.height);say('Fotos removidas.')});
 function supportedType(){const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];return types.find(t=>MediaRecorder.isTypeSupported(t))||''}
@@ -126,8 +118,7 @@ make.addEventListener('click',async()=>{
   const finished=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Falha durante a gravação.'))});
   recorder.start(250);say('Gerando vídeo… mantenha esta página aberta.');
   const total=photos.length*DURATION,started=performance.now();
-  const plans=[];let previousMode=null;
-  for(const photo of photos){const plan=makePlan(photo.img,previousMode);plans.push(plan);previousMode=plan.mode;}
+  const plans=photos.map(photo=>makePlan(photo.img));
   for(let i=0;i<photos.length;i++){
    const photo=photos[i],plan=plans[i],frames=Math.round(DURATION/1000*FPS);
    for(let frame=0;frame<frames;frame++){
