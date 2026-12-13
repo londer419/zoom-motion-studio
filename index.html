@@ -72,9 +72,11 @@ function makePlan(img){
  return {base,startZoom,endZoom,sx,sy,ex,ey,curve:Math.random()<.5?1:-1};
 }
 function drawFrame(img,progress,plan){
- const t=smooth(progress);
+ // Mantém a foto inteira e sem movimento nos primeiros 0,6 s.
+ const motionProgress=clamp((progress-.2)/.8,0,1);
+ const t=smooth(motionProgress);
  const zoom=plan.startZoom+(plan.endZoom-plan.startZoom)*t;
- const panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(progress*Math.PI)*plan.curve*W*.004;
+ const panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(motionProgress*Math.PI)*plan.curve*W*.004;
  const panY=plan.sy+(plan.ey-plan.sy)*t;
  ctx.fillStyle='#080a0f';ctx.fillRect(0,0,W,H);
  ctx.save();ctx.filter='blur(34px) brightness(.58)';
