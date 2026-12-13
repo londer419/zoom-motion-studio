@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131b">
+<title>Zoom Motion Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#191e29;--line:#2b3342;--muted:#a6afbf;--accent:#8b7cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f6fa;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:26px 16px 44px}.brand{font-size:13px;letter-spacing:.16em;color:#b8b1ff;font-weight:800}
+h1{font-size:clamp(27px,6vw,38px);margin:8px 0 5px}p{color:var(--muted);line-height:1.5;margin:6px 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.drop{display:block;border:1.5px dashed #555d73;border-radius:14px;padding:28px 14px;text-align:center;cursor:pointer;background:#151a24}
+.drop strong{display:block;margin-bottom:6px}.drop small{color:var(--muted)}
+input[type=file]{display:none}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:12px;padding:13px 17px;font-weight:750;font-size:15px;cursor:pointer;background:var(--accent);color:white}
+button.secondary{background:#2b3342}button:disabled{opacity:.45;cursor:not-allowed}
+#preview{width:min(100%,270px);aspect-ratio:9/16;object-fit:contain;background:#090b10;border-radius:14px;display:block;margin:16px auto 0}
+.meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px;margin-top:12px}
+#files{display:grid;gap:8px;margin-top:12px}.file{display:flex;align-items:center;gap:10px;background:#131823;padding:8px;border-radius:10px;font-size:13px}.file img{width:42px;height:56px;object-fit:cover;border-radius:6px}.file span{overflow-wrap:anywhere}
+.progress{height:7px;background:#30394a;border-radius:9px;overflow:hidden;margin-top:14px}.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+#status{font-size:13px;color:var(--muted);min-height:20px;margin-top:10px}
+a{color:#c5beff}.hint{font-size:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">ZOOM MOTION STUDIO</div>
+<h1>Suas fotos em movimento.</h1>
+<p>Crie um vídeo vertical com zoom cinematográfico suave e transições automáticas.</p>
+<section class="panel">
+<label class="drop" for="picker"><strong>＋ Adicionar fotos</strong><small>Selecione várias imagens do seu celular</small></label>
+<input id="picker" type="file" accept="image/*" multiple>
+<div class="meta"><span id="count">Nenhuma foto selecionada</span><span>3 segundos por foto</span></div>
+<div id="files"></div>
+<div class="controls">
+<button id="make" disabled>Gerar vídeo</button>
+<button id="clear" class="secondary" disabled>Limpar fotos</button>
+</div>
+<canvas id="preview" width="360" height="640"></canvas>
+<div class="progress"><i id="bar"></i></div>
+<div id="status" role="status" aria-live="polite">Adicione duas ou mais fotos para começar.</div>
+<p class="hint">Formato vertical 9:16 · 720 × 1280 · 3 s por foto. A exportação usa MP4 quando o navegador oferece suporte; caso contrário, gera WebM.</p>
+</section>
+</main>
+<script>
+const picker=document.querySelector('#picker'),filesEl=document.querySelector('#files'),countEl=document.querySelector('#count'),make=document.querySelector('#make'),clear=document.querySelector('#clear'),statusEl=document.querySelector('#status'),bar=document.querySelector('#bar'),canvas=document.querySelector('#preview'),ctx=canvas.getContext('2d');
+const W=720,H=1280,DURATION=3000,TRANSITION=420,FPS=30;
+let photos=[],busy=false,urls=[];
+function say(s){statusEl.textContent=s}
+function drawCover(img,scale=1,panX=0,panY=0,alpha=1){
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+ const base=Math.max(W/iw,H/ih),sw=iw*base*scale,sh=ih*base*scale;
+ ctx.globalAlpha=alpha;ctx.drawImage(img,(W-sw)/2+panX,(H-sh)/2+panY,sw,sh);ctx.globalAlpha=1;
+}
+function drawFrame(img,progress,index){
+ ctx.fillStyle='#080a0f';ctx.fillRect(0,0,W,H);
+ const zoom=1+0.13*(index%2===0?progress:1-progress);
+ const driftX=Math.sin(progress*Math.PI)*W*.018*(index%2===0?1:-1);
+ drawCover(img,zoom,driftX,0);
+}
+function updateList(){
+ filesEl.innerHTML='';
+ photos.forEach((p,i)=>{const row=document.createElement('div');row.className='file';const im=document.createElement('img');im.src=p.url;const name=document.createElement('span');name.textContent=(i+1)+'. '+p.file.name;row.append(im,name);filesEl.append(row)});
+ countEl.textContent=photos.length?photos.length+' foto(s) · '+(photos.length*3)+' segundos de vídeo':'Nenhuma foto selecionada';
+ make.disabled=photos.length===0||busy;clear.disabled=photos.length===0||busy;
+ if(photos.length){const im=photos[0].img;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height)}
+}
+picker.addEventListener('change',async()=>{
+ const selected=[...picker.files].filter(f=>f.type.startsWith('image/'));
+ for(const file of selected){const url=URL.createObjectURL(file);const img=new Image();img.src=url;try{await img.decode();photos.push({file,url,img})}catch{URL.revokeObjectURL(url)}}
+ picker.value='';updateList();say(photos.length?'Fotos prontas. Toque em Gerar vídeo.':'Não foi possível carregar essas imagens.');
+});
+clear.addEventListener('click',()=>{if(busy)return;photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];updateList();ctx.clearRect(0,0,canvas.width,canvas.height);say('Fotos removidas.')});
+function supportedType(){const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];return types.find(t=>MediaRecorder.isTypeSupported(t))||''}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+make.addEventListener('click',async()=>{
+ if(busy||!photos.length)return;
+ if(!('MediaRecorder'in window)||!canvas.captureStream){say('Este navegador não oferece gravação de vídeo. Abra no Chrome atualizado.');return}
+ busy=true;updateList();bar.style.width='0%';
+ let stream,recorder,chunks=[];
+ try{
+  const mime=supportedType();if(!mime)throw new Error('Seu navegador não oferece um formato de gravação compatível.');
+  stream=canvas.captureStream(FPS);
+  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6500000});
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const finished=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Falha durante a gravação.'))});
+  recorder.start(250);say('Gerando vídeo… mantenha esta página aberta.');
+  const total=photos.length*DURATION,started=performance.now();
+  for(let i=0;i<photos.length;i++){
+   const photo=photos[i],frames=Math.round(DURATION/1000*FPS);
+   for(let f=0;f<frames;f++){
+    const progress=f/(frames-1);drawFrame(photo.img,progress,i);
+    if(i>0&&f<Math.round(TRANSITION/1000*FPS)){
+     const a=f/Math.round(TRANSITION/1000*FPS);ctx.fillStyle='rgba(8,10,15,'+(1-a)+')';ctx.fillRect(0,0,W,H);
+     drawFrame(photo.img,progress,i);
+    }
+    const elapsed=performance.now()-started,expected=(i*DURATION)+(f/FPS*1000);
+    bar.style.width=Math.min(99,expected/total*100)+'%';
+    const wait=started+expected-performance.now();if(wait>0)await sleep(wait);
+   }
+  }
+  recorder.stop();await finished;stream.getTracks().forEach(t=>t.stop());
+  const blob=new Blob(chunks,{type:mime.split(';')[0]});const ext=mime.includes('mp4')?'mp4':'webm';
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zoom-motion-studio.'+ext;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);bar.style.width='100%';
+  say('Vídeo pronto! Arquivo '+ext.toUpperCase()+' baixado. Duração prevista: '+(photos.length*3)+' segundos.');
+ }catch(e){if(recorder&&recorder.state!=='inactive')recorder.stop();if(stream)stream.getTracks().forEach(t=>t.stop());say(e.message||'Não foi possível gerar o vídeo.');}
+ finally{busy=false;updateList()}
+});
+updateList();
+</script>
+</body>
+</html>
