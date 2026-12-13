@@ -28,7 +28,7 @@ a{color:#c5beff}.hint{font-size:12px;margin-top:12px}
 <main>
 <div class="brand">ZOOM MOTION STUDIO</div>
 <h1>Suas fotos em movimento.</h1>
-<p>Crie um vídeo vertical com zoom cinematográfico suave e transições automáticas.</p>
+<p>Crie um vídeo vertical com movimentos de câmera suaves, variados e inteligentes — sem transições entre fotos.</p>
 <section class="panel">
 <label class="drop" for="picker"><strong>＋ Adicionar fotos</strong><small>Selecione várias imagens do seu celular</small></label>
 <input id="picker" type="file" accept="image/*" multiple>
@@ -40,45 +40,72 @@ a{color:#c5beff}.hint{font-size:12px;margin-top:12px}
 </div>
 <canvas id="preview" width="360" height="640"></canvas>
 <div class="progress"><i id="bar"></i></div>
-<div id="status" role="status" aria-live="polite">Adicione duas ou mais fotos para começar.</div>
-<p class="hint">Formato vertical 9:16 · 720 × 1280 · 3 s por foto. A exportação usa MP4 quando o navegador oferece suporte; caso contrário, gera WebM.</p>
+<div id="status" role="status" aria-live="polite">Adicione fotos para visualizar o movimento.</div>
+<p class="hint">Formato vertical 9:16 · 720 × 1280 · exatamente 3 s por foto. Cada imagem recebe um movimento próprio: aproximação ou afastamento com deslocamento suave, sem cortes ou transições.</p>
 </section>
 </main>
 <script>
 const picker=document.querySelector('#picker'),filesEl=document.querySelector('#files'),countEl=document.querySelector('#count'),make=document.querySelector('#make'),clear=document.querySelector('#clear'),statusEl=document.querySelector('#status'),bar=document.querySelector('#bar'),canvas=document.querySelector('#preview'),ctx=canvas.getContext('2d');
-const W=720,H=1280,DURATION=3000,TRANSITION=420,FPS=30;
-let photos=[],busy=false,urls=[];
+const W=720,H=1280,DURATION=3000,FPS=30;
+let photos=[],busy=false,previewRAF=0,previewStarted=0;
 function say(s){statusEl.textContent=s}
 function drawCover(img,scale=1,panX=0,panY=0,alpha=1){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const base=Math.max(W/iw,H/ih),sw=iw*base*scale,sh=ih*base*scale;
  ctx.globalAlpha=alpha;ctx.drawImage(img,(W-sw)/2+panX,(H-sh)/2+panY,sw,sh);ctx.globalAlpha=1;
 }
-function drawFrame(img,progress,index){
+function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function smooth(t){return t*t*(3-2*t)}
+function makePlan(img){
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+ const base=Math.max(W/iw,H/ih);
+ const zoomA=1.035+Math.random()*.055,zoomB=1.17+Math.random()*.16;
+ const inward=Math.random()<.5;
+ const startZoom=inward?zoomA:zoomB,endZoom=inward?zoomB:zoomA;
+ const maxZoom=Math.max(startZoom,endZoom);
+ const rangeX=Math.max(0,(iw*base*maxZoom-W)/2)*.72;
+ const rangeY=Math.max(0,(ih*base*maxZoom-H)/2)*.72;
+ const mode=Math.floor(Math.random()*6);
+ let sx=0,sy=0,ex=0,ey=0;
+ if(mode===0||mode===1){sx=(Math.random()-.5)*rangeX;ex=(Math.random()-.5)*rangeX;sy=(Math.random()-.5)*rangeY;ey=sy+(mode===0?1:-1)*rangeY*.35}
+ else if(mode===2||mode===3){sx=(Math.random()-.5)*rangeX;ex=sx+(mode===2?1:-1)*rangeX*.65;sy=(Math.random()-.5)*rangeY;ey=(Math.random()-.5)*rangeY}
+ else {sx=(Math.random()-.5)*rangeX*.45;ex=-sx;sy=(Math.random()-.5)*rangeY*.45;ey=-sy}
+ return {startZoom,endZoom,sx,sy,ex:clamp(ex,-rangeX,rangeX),ey:clamp(ey,-rangeY,rangeY),curve:Math.random()<.5?1:-1};
+}
+function drawFrame(img,progress,plan){
+ const t=smooth(progress);
+ const zoom=plan.startZoom+(plan.endZoom-plan.startZoom)*t;
+ const panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(progress*Math.PI)*plan.curve*W*.006;
+ const panY=plan.sy+(plan.ey-plan.sy)*t;
  ctx.fillStyle='#080a0f';ctx.fillRect(0,0,W,H);
- const zoom=1+0.13*(index%2===0?progress:1-progress);
- const driftX=Math.sin(progress*Math.PI)*W*.018*(index%2===0?1:-1);
- drawCover(img,zoom,driftX,0);
+ drawCover(img,zoom,panX,panY);
+}
+function stopPreview(){if(previewRAF)cancelAnimationFrame(previewRAF);previewRAF=0}
+function startPreview(){
+ stopPreview();if(!photos.length||busy)return;
+ const plan=makePlan(photos[0].img);previewStarted=performance.now();
+ const tick=now=>{if(busy||!photos.length)return;const p=((now-previewStarted)%DURATION)/DURATION;drawFrame(photos[0].img,p,plan);previewRAF=requestAnimationFrame(tick)};
+ previewRAF=requestAnimationFrame(tick);
 }
 function updateList(){
  filesEl.innerHTML='';
  photos.forEach((p,i)=>{const row=document.createElement('div');row.className='file';const im=document.createElement('img');im.src=p.url;const name=document.createElement('span');name.textContent=(i+1)+'. '+p.file.name;row.append(im,name);filesEl.append(row)});
  countEl.textContent=photos.length?photos.length+' foto(s) · '+(photos.length*3)+' segundos de vídeo':'Nenhuma foto selecionada';
  make.disabled=photos.length===0||busy;clear.disabled=photos.length===0||busy;
- if(photos.length){const im=photos[0].img;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height)}
+ if(photos.length&&!busy)startPreview()
 }
 picker.addEventListener('change',async()=>{
  const selected=[...picker.files].filter(f=>f.type.startsWith('image/'));
  for(const file of selected){const url=URL.createObjectURL(file);const img=new Image();img.src=url;try{await img.decode();photos.push({file,url,img})}catch{URL.revokeObjectURL(url)}}
- picker.value='';updateList();say(photos.length?'Fotos prontas. Toque em Gerar vídeo.':'Não foi possível carregar essas imagens.');
+ picker.value='';updateList();say(photos.length?'Prévia com movimento aleatório inteligente. Toque em Gerar vídeo.':'Não foi possível carregar essas imagens.')
 });
-clear.addEventListener('click',()=>{if(busy)return;photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];updateList();ctx.clearRect(0,0,canvas.width,canvas.height);say('Fotos removidas.')});
+clear.addEventListener('click',()=>{if(busy)return;photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];stopPreview();updateList();ctx.clearRect(0,0,canvas.width,canvas.height);say('Fotos removidas.')});
 function supportedType(){const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];return types.find(t=>MediaRecorder.isTypeSupported(t))||''}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 make.addEventListener('click',async()=>{
  if(busy||!photos.length)return;
  if(!('MediaRecorder'in window)||!canvas.captureStream){say('Este navegador não oferece gravação de vídeo. Abra no Chrome atualizado.');return}
- busy=true;updateList();bar.style.width='0%';
+ busy=true;stopPreview();updateList();bar.style.width='0%';
  let stream,recorder,chunks=[];
  try{
   const mime=supportedType();if(!mime)throw new Error('Seu navegador não oferece um formato de gravação compatível.');
@@ -88,17 +115,12 @@ make.addEventListener('click',async()=>{
   const finished=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Falha durante a gravação.'))});
   recorder.start(250);say('Gerando vídeo… mantenha esta página aberta.');
   const total=photos.length*DURATION,started=performance.now();
+  const plans=photos.map(p=>makePlan(p.img));
   for(let i=0;i<photos.length;i++){
-   const photo=photos[i],frames=Math.round(DURATION/1000*FPS);
-   for(let f=0;f<frames;f++){
-    const progress=f/(frames-1);drawFrame(photo.img,progress,i);
-    if(i>0&&f<Math.round(TRANSITION/1000*FPS)){
-     const a=f/Math.round(TRANSITION/1000*FPS);
-     ctx.fillStyle='#080a0f';ctx.fillRect(0,0,W,H);
-     drawCover(photos[i-1].img,1.06,0,0,1-a);
-     drawCover(photo.img,1.0+0.13*(i%2===0?progress:1-progress),0,0,a);
-    }
-    const elapsed=performance.now()-started,expected=(i*DURATION)+(f/FPS*1000);
+   const photo=photos[i],plan=plans[i],frames=Math.round(DURATION/1000*FPS);
+   for(let frame=0;frame<frames;frame++){
+    const progress=frame/(frames-1);drawFrame(photo.img,progress,plan);
+    const expected=(i*DURATION)+(frame/FPS*1000);
     bar.style.width=Math.min(99,expected/total*100)+'%';
     const wait=started+expected-performance.now();if(wait>0)await sleep(wait);
    }
@@ -109,7 +131,7 @@ make.addEventListener('click',async()=>{
   setTimeout(()=>URL.revokeObjectURL(url),60000);bar.style.width='100%';
   say('Vídeo pronto! Arquivo '+ext.toUpperCase()+' baixado. Duração prevista: '+(photos.length*3)+' segundos.');
  }catch(e){if(recorder&&recorder.state!=='inactive')recorder.stop();if(stream)stream.getTracks().forEach(t=>t.stop());say(e.message||'Não foi possível gerar o vídeo.');}
- finally{busy=false;updateList()}
+ finally{busy=false;updateList();startPreview()}
 });
 updateList();
 </script>
