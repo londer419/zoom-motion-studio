@@ -93,8 +93,10 @@ make.addEventListener('click',async()=>{
    for(let f=0;f<frames;f++){
     const progress=f/(frames-1);drawFrame(photo.img,progress,i);
     if(i>0&&f<Math.round(TRANSITION/1000*FPS)){
-     const a=f/Math.round(TRANSITION/1000*FPS);ctx.fillStyle='rgba(8,10,15,'+(1-a)+')';ctx.fillRect(0,0,W,H);
-     drawFrame(photo.img,progress,i);
+     const a=f/Math.round(TRANSITION/1000*FPS);
+     ctx.fillStyle='#080a0f';ctx.fillRect(0,0,W,H);
+     drawCover(photos[i-1].img,1.06,0,0,1-a);
+     drawCover(photo.img,1.0+0.13*(i%2===0?progress:1-progress),0,0,a);
     }
     const elapsed=performance.now()-started,expected=(i*DURATION)+(f/FPS*1000);
     bar.style.width=Math.min(99,expected/total*100)+'%';
