@@ -62,9 +62,9 @@ function makePlan(img){
  const zoomA=1.035+Math.random()*.055,zoomB=1.17+Math.random()*.16;
  const inward=Math.random()<.5;
  const startZoom=inward?zoomA:zoomB,endZoom=inward?zoomB:zoomA;
- const maxZoom=Math.max(startZoom,endZoom);
- const rangeX=Math.max(0,(iw*base*maxZoom-W)/2)*.72;
- const rangeY=Math.max(0,(ih*base*maxZoom-H)/2)*.72;
+ const minZoom=Math.min(startZoom,endZoom);
+ const rangeX=Math.max(0,(iw*base*minZoom-W)/2)*.68;
+ const rangeY=Math.max(0,(ih*base*minZoom-H)/2)*.68;
  const mode=Math.floor(Math.random()*6);
  let sx=0,sy=0,ex=0,ey=0;
  if(mode===0||mode===1){sx=(Math.random()-.5)*rangeX;ex=(Math.random()-.5)*rangeX;sy=(Math.random()-.5)*rangeY;ey=sy+(mode===0?1:-1)*rangeY*.35}
@@ -125,6 +125,7 @@ make.addEventListener('click',async()=>{
     const wait=started+expected-performance.now();if(wait>0)await sleep(wait);
    }
   }
+  const remaining=started+total-performance.now();if(remaining>0)await sleep(remaining);
   recorder.stop();await finished;stream.getTracks().forEach(t=>t.stop());
   const blob=new Blob(chunks,{type:mime.split(';')[0]});const ext=mime.includes('mp4')?'mp4':'webm';
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zoom-motion-studio.'+ext;document.body.append(a);a.click();a.remove();
