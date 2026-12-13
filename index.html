@@ -82,11 +82,15 @@ function drawFrame(img,progress,plan){
  const motionProgress=progress;
  const t=smooth(motionProgress);
  const zoom=plan.startZoom+(plan.endZoom-plan.startZoom)*t;
- const panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(motionProgress*Math.PI)*plan.curveX;
- const panY=plan.sy+(plan.ey-plan.sy)*t+Math.sin(motionProgress*Math.PI)*plan.curveY;
- // A imagem preenche todo o quadro 9:16, sem fundo desfocado.
+ let panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(motionProgress*Math.PI)*plan.curveX;
+ let panY=plan.sy+(plan.ey-plan.sy)*t+Math.sin(motionProgress*Math.PI)*plan.curveY;
+ // Limita o movimento à área coberta pela foto para nunca revelar quadros anteriores.
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const sw=iw*plan.base*zoom,sh=ih*plan.base*zoom;
+ panX=clamp(panX,-Math.max(0,(sw-W)/2),Math.max(0,(sw-W)/2));
+ panY=clamp(panY,-Math.max(0,(sh-H)/2),Math.max(0,(sh-H)/2));
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  ctx.drawImage(img,(W-sw)/2+panX,(H-sh)/2+panY,sw,sh);
 }
 function stopPreview(){if(previewRAF)cancelAnimationFrame(previewRAF);previewRAF=0}
