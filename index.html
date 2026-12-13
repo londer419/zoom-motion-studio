@@ -72,17 +72,19 @@ function makePlan(img){
  else if(mode===5){sx=-x;sy=y;ex=x;ey=-y}
  else if(mode===6){sx=x;sy=-y;ex=-x;ey=y}
  else {sx=-x;sy=-y;ex=x;ey=y}
- return {base,startZoom,endZoom,sx,sy,ex,ey,curveX:(Math.random()-.5)*.06,curveY:(Math.random()-.5)*.04};
+ return {base,startZoom,endZoom,sx,sy,ex,ey,curveX:(Math.random()-.5)*.06,curveY:(Math.random()-.5)*.04,lifePhase:Math.random()*Math.PI*2};
 }
 function drawFrame(img,progress,plan){
  const t=smooth(progress);
- const zoom=plan.startZoom+(plan.endZoom-plan.startZoom)*t;
+ // Micro movimento orgânico: respiração de escala e flutuação muito suave.
+ const life=Math.sin(progress*Math.PI*2+plan.lifePhase);
+ const zoom=(plan.startZoom+(plan.endZoom-plan.startZoom)*t)*(1+life*.0035);
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const sw=iw*plan.base*zoom,sh=ih*plan.base*zoom;
  const limitX=Math.max(0,(sw-W)/2),limitY=Math.max(0,(sh-H)/2);
  // O deslocamento acompanha continuamente a área disponível conforme o zoom aumenta.
- const nx=plan.sx+(plan.ex-plan.sx)*t+Math.sin(progress*Math.PI)*plan.curveX;
- const ny=plan.sy+(plan.ey-plan.sy)*t+Math.sin(progress*Math.PI)*plan.curveY;
+ const nx=plan.sx+(plan.ex-plan.sx)*t+Math.sin(progress*Math.PI)*plan.curveX+life*.012;
+ const ny=plan.sy+(plan.ey-plan.sy)*t+Math.sin(progress*Math.PI)*plan.curveY+Math.cos(progress*Math.PI*2+plan.lifePhase)*.009;
  const panX=nx*limitX,panY=ny*limitY;
  ctx.clearRect(0,0,W,H);
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
