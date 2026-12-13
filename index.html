@@ -32,7 +32,7 @@ a{color:#c5beff}.hint{font-size:12px;margin-top:12px}
 <section class="panel">
 <label class="drop" for="picker"><strong>＋ Adicionar fotos</strong><small>Selecione várias imagens do seu celular</small></label>
 <input id="picker" type="file" accept="image/*" multiple>
-<div class="meta"><span id="count">Nenhuma foto selecionada</span><span>3 segundos por foto</span></div>
+<div class="meta"><span id="count">Nenhuma foto selecionada</span><span>2 segundos por foto</span></div>
 <div id="files"></div>
 <div class="controls">
 <button id="make" disabled>Gerar vídeo</button>
@@ -41,12 +41,12 @@ a{color:#c5beff}.hint{font-size:12px;margin-top:12px}
 <canvas id="preview" width="720" height="1280"></canvas>
 <div class="progress"><i id="bar"></i></div>
 <div id="status" role="status" aria-live="polite">Adicione fotos para visualizar o movimento.</div>
-<p class="hint">Formato vertical 9:16 · 720 × 1280 · exatamente 3 s por foto. A foto preenche todo o quadro 9:16, sem desfoque; depois começa o zoom dinâmico aleatório, sem transições.</p>
+<p class="hint">Formato vertical 9:16 · 720 × 1280 · exatamente 2 s por foto. A foto preenche todo o quadro 9:16, sem desfoque; depois começa o zoom dinâmico aleatório, sem transições.</p>
 </section>
 </main>
 <script>
 const picker=document.querySelector('#picker'),filesEl=document.querySelector('#files'),countEl=document.querySelector('#count'),make=document.querySelector('#make'),clear=document.querySelector('#clear'),statusEl=document.querySelector('#status'),bar=document.querySelector('#bar'),canvas=document.querySelector('#preview'),ctx=canvas.getContext('2d');
-const W=720,H=1280,DURATION=3000,FPS=30;
+const W=720,H=1280,DURATION=2000,FPS=30;
 let photos=[],busy=false,previewRAF=0,previewStarted=0;
 function say(s){statusEl.textContent=s}
 function drawCover(img,scale=1,panX=0,panY=0,alpha=1){
@@ -98,7 +98,7 @@ function startPreview(){
 function updateList(){
  filesEl.innerHTML='';
  photos.forEach((p,i)=>{const row=document.createElement('div');row.className='file';const im=document.createElement('img');im.src=p.url;const name=document.createElement('span');name.textContent=(i+1)+'. '+p.file.name;row.append(im,name);filesEl.append(row)});
- countEl.textContent=photos.length?photos.length+' foto(s) · '+(photos.length*3)+' segundos de vídeo':'Nenhuma foto selecionada';
+ countEl.textContent=photos.length?photos.length+' foto(s) · '+(photos.length*2)+' segundos de vídeo':'Nenhuma foto selecionada';
  make.disabled=photos.length===0||busy;clear.disabled=photos.length===0||busy;
  if(photos.length&&!busy)startPreview()
 }
