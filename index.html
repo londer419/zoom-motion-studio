@@ -73,7 +73,7 @@ function makePlan(img){
 }
 function drawFrame(img,progress,plan){
  // Mantém a foto inteira e sem movimento nos primeiros 0,6 s.
- const motionProgress=clamp((progress-.2)/.8,0,1);
+ const motionProgress=progress;
  const t=smooth(motionProgress);
  const zoom=plan.startZoom+(plan.endZoom-plan.startZoom)*t;
  const panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(motionProgress*Math.PI)*plan.curve*W*.004;
