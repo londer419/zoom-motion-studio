@@ -75,7 +75,7 @@ function drawFrame(img,progress,plan){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const sw=iw*plan.base*zoom,sh=ih*plan.base*zoom;
  // Pêndulo discreto: oscilação angular lenta e pequena, sem alterar os keyframes do zoom.
- const pendulum=Math.sin(progress*Math.PI*2)*.0045;
+ const pendulum=Math.sin(progress*Math.PI*2)*.007;
  const overscan=1.012;
  ctx.clearRect(0,0,W,H);
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
