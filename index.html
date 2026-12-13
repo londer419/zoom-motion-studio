@@ -60,8 +60,7 @@ function makePlan(img){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const base=Math.min(W/iw,H/ih);
  const zoomA=1,zoomB=1.16+Math.random()*.16;
- const inward=Math.random()<.5;
- const startZoom=inward?zoomA:zoomB,endZoom=inward?zoomB:zoomA;
+ const startZoom=zoomA,endZoom=zoomB;
  const rangeX=Math.max(0,(iw*base*zoomB-W)/2)*.62;
  const rangeY=Math.max(0,(ih*base*zoomB-H)/2)*.62;
  const mode=Math.floor(Math.random()*6);
@@ -69,7 +68,7 @@ function makePlan(img){
  if(mode===0||mode===1){tx=(Math.random()-.5)*rangeX;ty=(Math.random()-.5)*rangeY*.45}
  else if(mode===2||mode===3){tx=(Math.random()-.5)*rangeX*.45;ty=(Math.random()-.5)*rangeY}
  else {tx=(Math.random()-.5)*rangeX;ty=(Math.random()-.5)*rangeY}
- const sx=inward?0:tx,sy=inward?0:ty,ex=inward?tx:0,ey=inward?ty:0;
+ const sx=0,sy=0,ex=tx,ey=ty;
  return {base,startZoom,endZoom,sx,sy,ex,ey,curve:Math.random()<.5?1:-1};
 }
 function drawFrame(img,progress,plan){
