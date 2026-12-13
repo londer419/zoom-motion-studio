@@ -59,32 +59,31 @@ function smooth(t){return t*t*(3-2*t)}
 function makePlan(img){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const base=Math.max(W/iw,H/ih);
- const zoomA=1,zoomB=1.16+Math.random()*.16;
- const startZoom=zoomA,endZoom=zoomB;
- const rangeX=Math.max(0,(iw*base*zoomB-W)/2)*.62;
- const rangeY=Math.max(0,(ih*base*zoomB-H)/2)*.62;
- // Oito trajetórias: horizontais, verticais e diagonais.
+ const startZoom=1,endZoom=1.16+Math.random()*.16;
+ const rangeX=Math.max(0,(iw*base*endZoom-W)/2)*.72;
+ const rangeY=Math.max(0,(ih*base*endZoom-H)/2)*.72;
+ // Movimentos cinematográficos com ponto inicial e final variáveis.
  const mode=Math.floor(Math.random()*8);
- let tx=0,ty=0;
- const x=Math.random()*rangeX,y=Math.random()*rangeY;
- if(mode===0){tx=x;ty=(Math.random()-.5)*rangeY*.25}
- else if(mode===1){tx=-x;ty=(Math.random()-.5)*rangeY*.25}
- else if(mode===2){tx=(Math.random()-.5)*rangeX*.25;ty=y}
- else if(mode===3){tx=(Math.random()-.5)*rangeX*.25;ty=-y}
- else if(mode===4){tx=x;ty=y}
- else if(mode===5){tx=-x;ty=y}
- else if(mode===6){tx=x;ty=-y}
- else {tx=-x;ty=-y}
- const sx=0,sy=0,ex=tx,ey=ty;
- return {base,startZoom,endZoom,sx,sy,ex,ey,curve:Math.random()<.5?1:-1};
+ const x=(.35+Math.random()*.65)*rangeX;
+ const y=(.35+Math.random()*.65)*rangeY;
+ let sx=0,sy=0,ex=0,ey=0;
+ if(mode===0){sx=x;ex=-x;sy=ey=(Math.random()-.5)*rangeY*.25}
+ else if(mode===1){sx=-x;ex=x;sy=ey=(Math.random()-.5)*rangeY*.25}
+ else if(mode===2){sy=y;ey=-y;sx=ex=(Math.random()-.5)*rangeX*.25}
+ else if(mode===3){sy=-y;ey=y;sx=ex=(Math.random()-.5)*rangeX*.25}
+ else if(mode===4){sx=x;sy=y;ex=-x;ey=-y}
+ else if(mode===5){sx=-x;sy=y;ex=x;ey=-y}
+ else if(mode===6){sx=x;sy=-y;ex=-x;ey=y}
+ else {sx=-x;sy=-y;ex=x;ey=y}
+ return {base,startZoom,endZoom,sx,sy,ex,ey,curveX:(Math.random()-.5)*W*.018,curveY:(Math.random()-.5)*H*.012};
 }
 function drawFrame(img,progress,plan){
  // Mantém a foto inteira e sem movimento nos primeiros 0,6 s.
  const motionProgress=progress;
  const t=smooth(motionProgress);
  const zoom=plan.startZoom+(plan.endZoom-plan.startZoom)*t;
- const panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(motionProgress*Math.PI)*plan.curve*W*.004;
- const panY=plan.sy+(plan.ey-plan.sy)*t;
+ const panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(motionProgress*Math.PI)*plan.curveX;
+ const panY=plan.sy+(plan.ey-plan.sy)*t+Math.sin(motionProgress*Math.PI)*plan.curveY;
  // A imagem preenche todo o quadro 9:16, sem fundo desfocado.
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const sw=iw*plan.base*zoom,sh=ih*plan.base*zoom;
