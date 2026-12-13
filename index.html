@@ -55,16 +55,9 @@ function drawCover(img,scale=1,panX=0,panY=0,alpha=1){
  ctx.globalAlpha=alpha;ctx.drawImage(img,(W-sw)/2+panX,(H-sh)/2+panY,sw,sh);ctx.globalAlpha=1;
 }
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
-// Curva "entrada com rebote" (ease-in-bounce), aplicada entre dois keyframes.
-function easeInBounce(t){
- const bounceOut=x=>{
-  const n=7.5625,d=2.75;
-  if(x<1/d)return n*x*x;
-  if(x<2/d){x-=1.5/d;return n*x*x+.75}
-  if(x<2.5/d){x-=2.25/d;return n*x*x+.9375}
-  x-=2.625/d;return n*x*x+.984375;
- };
- return 1-bounceOut(1-t);
+// Curva "desaceleração circular" (ease-out-circ), aplicada entre dois keyframes.
+function easeOutCircular(t){
+ return Math.sqrt(1-Math.pow(t-1,2));
 }
 function makePlan(img){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
@@ -75,7 +68,7 @@ function makePlan(img){
 }
 function drawFrame(img,progress,plan){
  const start=plan.keyframes[0],end=plan.keyframes[1];
- const eased=easeInBounce(clamp(progress,0,1));
+ const eased=easeOutCircular(clamp(progress,0,1));
  const zoom=start.zoom+(end.zoom-start.zoom)*eased;
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const sw=iw*plan.base*zoom,sh=ih*plan.base*zoom;
