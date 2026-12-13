@@ -41,7 +41,7 @@ a{color:#c5beff}.hint{font-size:12px;margin-top:12px}
 <canvas id="preview" width="720" height="1280"></canvas>
 <div class="progress"><i id="bar"></i></div>
 <div id="status" role="status" aria-live="polite">Adicione fotos para visualizar o movimento.</div>
-<p class="hint">Formato vertical 9:16 · 720 × 1280 · exatamente 3 s por foto. A foto aparece inteira e ajustada ao quadro primeiro; depois começa o zoom dinâmico aleatório, sem transições.</p>
+<p class="hint">Formato vertical 9:16 · 720 × 1280 · exatamente 3 s por foto. A foto preenche todo o quadro 9:16, sem desfoque; depois começa o zoom dinâmico aleatório, sem transições.</p>
 </section>
 </main>
 <script>
@@ -58,7 +58,7 @@ function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
 function smooth(t){return t*t*(3-2*t)}
 function makePlan(img){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
- const base=Math.min(W/iw,H/ih);
+ const base=Math.max(W/iw,H/ih);
  const zoomA=1,zoomB=1.16+Math.random()*.16;
  const startZoom=zoomA,endZoom=zoomB;
  const rangeX=Math.max(0,(iw*base*zoomB-W)/2)*.62;
@@ -78,9 +78,7 @@ function drawFrame(img,progress,plan){
  const zoom=plan.startZoom+(plan.endZoom-plan.startZoom)*t;
  const panX=plan.sx+(plan.ex-plan.sx)*t+Math.sin(motionProgress*Math.PI)*plan.curve*W*.004;
  const panY=plan.sy+(plan.ey-plan.sy)*t;
- ctx.fillStyle='#080a0f';ctx.fillRect(0,0,W,H);
- ctx.save();ctx.filter='blur(34px) brightness(.58)';
- drawCover(img,1.12,0,0);ctx.restore();
+ // A imagem preenche todo o quadro 9:16, sem fundo desfocado.
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const sw=iw*plan.base*zoom,sh=ih*plan.base*zoom;
  ctx.drawImage(img,(W-sw)/2+panX,(H-sh)/2+panY,sw,sh);
